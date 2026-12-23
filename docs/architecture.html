@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>BoxMate architecture</title>
+<style>
+  @page { size: 15in 10in; margin: 0; }
+  :root { --ink: #1c1b22; --muted: #5f5d6b; --line: #c9c6d6; --violet: #6d3fd4; --red: #c92a3a; --amber: #a86400; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 15in; height: 10in; padding: 0.45in 0.5in; font: 15px/1.4 Inter, system-ui, sans-serif; color: var(--ink); background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 30px; margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0; color: var(--muted); }
+  .row { display: grid; gap: 36px; margin-top: 20px; }
+  .top { grid-template-columns: 1.28fr 1fr; }
+  .bottom { grid-template-columns: 1fr 1.25fr 0.95fr; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .open { border: 2px dashed var(--amber); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 13.5px; }
+  .open b { color: var(--amber); }
+  svg { width: 100%; display: block; }
+  svg text { font: 14px Inter, system-ui, sans-serif; fill: var(--ink); }
+  svg .b { font-weight: 700; font-size: 16px; }
+  svg .m { fill: var(--muted); font-size: 13px; }
+  svg .box { fill: #f7f5fd; stroke: var(--violet); stroke-width: 2; }
+  svg .ext { fill: #fff; stroke: var(--muted); stroke-width: 1.5; }
+  svg .wire { fill: none; stroke: var(--ink); stroke-width: 2; }
+  svg .video { fill: none; stroke: var(--violet); stroke-width: 5; }
+  svg .thin { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+</style>
+
+<header>
+  <h1>How BoxMate works</h1>
+  <p>Updated 23 December 2026</p>
+</header>
+<p>Two strangers play shadow boxing over live video. Each browser reads its own player's move. The server referees.</p>
+
+<div class="row top">
+  <section>
+    <h2>Who talks to whom</h2>
+    <svg viewBox="0 0 760 400" role="img" aria-label="Two browsers connected to one server and directly to each other">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1c1b22"/></marker>
+        <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5f5d6b"/></marker>
+      </defs>
+
+      <rect class="box" x="250" y="6" width="260" height="104" rx="14"/>
+      <text class="b" x="380" y="32" text-anchor="middle">Server (FastAPI)</text>
+      <text x="380" y="56" text-anchor="middle">Pairs players, relays call setup</text>
+      <text x="380" y="77" text-anchor="middle">Signals turns, decides hits</text>
+      <text class="m" x="380" y="98" text-anchor="middle">Never sees any video</text>
+
+      <rect class="box" x="6" y="212" width="250" height="126" rx="14"/>
+      <text class="b" x="131" y="238" text-anchor="middle">Browser A (React)</text>
+      <text x="131" y="264" text-anchor="middle">Own camera</text>
+      <text x="131" y="286" text-anchor="middle">finds face and hand (MediaPipe)</text>
+      <text x="131" y="308" text-anchor="middle">picks one direction per turn</text>
+      <text class="m" x="131" y="328" text-anchor="middle">Player A</text>
+
+      <rect class="box" x="504" y="212" width="250" height="126" rx="14"/>
+      <text class="b" x="629" y="238" text-anchor="middle">Browser B (React)</text>
+      <text x="629" y="264" text-anchor="middle">Own camera</text>
+      <text x="629" y="286" text-anchor="middle">finds face and hand (MediaPipe)</text>
+      <text x="629" y="308" text-anchor="middle">picks one direction per turn</text>
+      <text class="m" x="629" y="328" text-anchor="middle">Player B</text>
+
+      <path class="wire" d="M131 210V58H248" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path class="wire" d="M629 210V58H512" marker-start="url(#a)" marker-end="url(#a)"/>
+      <text x="143" y="140">WebSocket</text>
+      <text class="m" x="143" y="160">ready, move up</text>
+      <text class="m" x="143" y="178">turn, result down</text>
+      <text x="617" y="140" text-anchor="end">WebSocket</text>
+      <text class="m" x="617" y="160" text-anchor="end">ready, move up</text>
+      <text class="m" x="617" y="178" text-anchor="end">turn, result down</text>
+
+      <path class="video" d="M258 262H502"/>
+      <text x="380" y="248" text-anchor="middle">Live video and sound</text>
+      <text class="m" x="380" y="288" text-anchor="middle">WebRTC, direct</text>
+
+      <rect class="ext" x="270" y="352" width="220" height="42" rx="10"/>
+      <text x="380" y="378" text-anchor="middle">Google: STUN, tracking models</text>
+      <path class="thin" d="M268 373H131V342" marker-end="url(#t)"/>
+      <path class="thin" d="M492 373H629V342" marker-end="url(#t)"/>
+    </svg>
+  </section>
+
+  <section>
+    <h2>One turn</h2>
+    <svg viewBox="0 0 590 400" role="img" aria-label="Timeline of one turn">
+      <text class="b" x="0" y="52">Server</text><text class="b" x="0" y="162">Attacker</text><text class="b" x="0" y="242">Defender</text><text class="b" x="0" y="352">Server</text>
+      <path class="wire" d="M90 46H580" style="stroke:#c9c6d6"/>
+      <path class="wire" d="M90 156H580" style="stroke:#c9c6d6"/>
+      <path class="wire" d="M90 236H580" style="stroke:#c9c6d6"/>
+      <path class="wire" d="M90 346H580" style="stroke:#c9c6d6"/>
+
+      <circle cx="104" cy="46" r="7" fill="#1c1b22"/><text x="118" y="36">sends the turn and roles</text>
+      <path class="wire" d="M104 54V228" marker-end="url(#a)"/>
+
+      <rect x="112" y="138" width="200" height="36" rx="8" fill="#eeecf5"/><text x="212" y="161" text-anchor="middle">3, 2, 1 (1.8 s)</text>
+      <rect x="112" y="218" width="200" height="36" rx="8" fill="#eeecf5"/><text x="212" y="241" text-anchor="middle">3, 2, 1 (1.8 s)</text>
+      <rect x="318" y="138" width="118" height="36" rx="8" fill="#6d3fd4"/><text x="377" y="161" text-anchor="middle" style="fill:#fff;font-weight:700">point (0.9 s)</text>
+      <rect x="318" y="218" width="118" height="36" rx="8" fill="#c92a3a"/><text x="377" y="241" text-anchor="middle" style="fill:#fff;font-weight:700">look (0.9 s)</text>
+      <path class="thin" d="M315 120V272"/><text class="m" x="315" y="112" text-anchor="middle">signal and beep</text>
+
+      <path class="wire" d="M436 156H456V338" marker-end="url(#a)"/><path class="wire" d="M436 236H456"/>
+      <text class="m" x="446" y="296" text-anchor="end">direction, or none</text>
+      <text x="456" y="372" text-anchor="middle">decides once both are in</text>
+      <text class="m" x="456" y="391" text-anchor="middle">waits up to 1 s extra for slow networks</text>
+      <path class="wire" d="M530 346V164" marker-end="url(#a)"/><path class="wire" d="M530 246V240"/>
+      <text class="m" x="538" y="300">result</text>
+    </svg>
+  </section>
+</div>
+
+<div class="row bottom">
+  <section>
+    <h2>Who wins a turn</h2>
+    <table>
+      <tr><th>Attacker</th><th>Defender</th><th>Result</th></tr>
+      <tr><td>Points</td><td>Looks the same way on screen</td><td>Hit. Three in a row wins</td></tr>
+      <tr><td>Points</td><td>Looks another way</td><td>Miss. Roles swap</td></tr>
+      <tr><td>Points</td><td>No clear look</td><td>Hit</td></tr>
+      <tr><td>No clear point</td><td>Looks</td><td>Miss. Roles swap</td></tr>
+      <tr><td>No clear point</td><td>No clear look</td><td>Turn is replayed</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Decisions</h2>
+    <table>
+      <tr><th>What</th><th>Choice</th><th>Status</th></tr>
+      <tr><td>Game</td><td>Shadow boxing only. Random first attacker, both move on a signal</td><td>Confirmed</td></tr>
+      <tr><td>Reading moves</td><td>In each player's own browser, only the direction is sent</td><td>To review</td></tr>
+      <tr><td>Referee</td><td>The server, so both players always see the same result</td><td>To review</td></tr>
+      <tr><td>No clear move</td><td>Counts against that player</td><td>To review</td></tr>
+      <tr><td>Before a game</td><td>Camera must see a face and one point</td><td>To review</td></tr>
+      <tr><td>After a win</td><td>Rematch if both agree, or Next, or Leave</td><td>To review</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Still open</h2>
+    <div class="open"><b>?</b> Are the move sizes and timing right for real players? Now 16° sideways, 10° up or down, 0.9 s to move.</div>
+    <div class="open"><b>?</b> Do players on strict networks need a video relay (TURN)? Not included yet.</div>
+    <div class="open"><b>?</b> Where will it be hosted?</div>
+  </section>
+</div>
+</html>

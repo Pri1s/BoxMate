@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ActionIcon, Button, Group, Loader, Overlay, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconMicrophone,
@@ -9,6 +9,7 @@ import {
   IconDoorExit,
 } from "@tabler/icons-react";
 import { motion } from "motion/react";
+import ShadowBoxing from "./ShadowBoxing";
 
 export default function Match({
   localVideoRef,
@@ -17,9 +18,16 @@ export default function Match({
   onLeave,
   onNext,
   searching,
+  matchId,
+  send,
+  onGameMessageRef,
 }) {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+
+  useEffect(() => {
+    localVideoRef.current.srcObject = localStream;
+  }, [localVideoRef, localStream]);
 
   function toggleMic() {
     const audio = localStream?.getAudioTracks()[0];
@@ -66,10 +74,20 @@ export default function Match({
           width: 160,
           height: 120,
           objectFit: "cover",
+          transform: "scaleX(-1)",
           borderRadius: 16,
           border: "3px solid rgba(255, 255, 255, 0.6)",
         }}
       />
+
+      {!searching && (
+        <ShadowBoxing
+          key={matchId}
+          videoRef={localVideoRef}
+          send={send}
+          onMessageRef={onGameMessageRef}
+        />
+      )}
 
       {searching && (
         <Overlay color="#000" backgroundOpacity={0.7} zIndex={5}>
@@ -83,14 +101,13 @@ export default function Match({
       )}
 
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, x: "-50%", y: 30 }}
+        animate={{ opacity: 1, x: "-50%", y: 0 }}
         transition={{ delay: 0.3, duration: 0.4 }}
         style={{
           position: "absolute",
           bottom: 24,
           left: "50%",
-          transform: "translateX(-50%)",
           zIndex: 10,
         }}
       >
