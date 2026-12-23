@@ -8,6 +8,7 @@ const WS_URL = "ws://localhost:8000/ws";
 export default function App() {
   const [screen, setScreen] = useState("lobby");
   const [status, setStatus] = useState("idle");
+  const [searching, setSearching] = useState(false);
 
   const localVideo = useRef(null);
   const remoteVideo = useRef(null);
@@ -15,24 +16,32 @@ export default function App() {
   const pc = useRef(null);
   const localStream = useRef(null);
 
-  const cleanup = useCallback(() => {
+  const cleanupPeer = useCallback(() => {
     pc.current?.close();
     pc.current = null;
+    if (remoteVideo.current) {
+      remoteVideo.current.srcObject = null;
+    }
+  }, []);
+
+  const cleanupAll = useCallback(() => {
+    cleanupPeer();
     ws.current?.close();
     ws.current = null;
     localStream.current?.getTracks().forEach((t) => t.stop());
     localStream.current = null;
-  }, []);
+  }, [cleanupPeer]);
 
   const returnToLobby = useCallback(() => {
-    cleanup();
+    cleanupAll();
     setScreen("lobby");
     setStatus("idle");
-  }, [cleanup]);
+    setSearching(false);
+  }, [cleanupAll]);
 
   useEffect(() => {
-    return cleanup;
-  }, [cleanup]);
+    return cleanupAll;
+  }, [cleanupAll]);
 
   function createPeerConnection(socket) {
     const peerConnection = new RTCPeerConnection(STUN_SERVERS);
@@ -58,24 +67,14 @@ export default function App() {
     return peerConnection;
   }
 
-  async function play() {
-    setStatus("waiting");
-
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    });
-    localStream.current = stream;
-
-    const socket = new WebSocket(WS_URL);
-    ws.current = socket;
-
-    socket.onmessage = async (event) => {
+  function handleMessage(socket) {
+    return async (event) => {
       const msg = JSON.parse(event.data);
 
       if (msg.type === "matched") {
         setScreen("match");
         setStatus("connected");
+        setSearching(false);
 
         requestAnimationFrame(() => {
           if (localVideo.current) {
@@ -113,15 +112,42 @@ export default function App() {
       }
 
       if (msg.type === "partner-left") {
+        cleanupPeer();
+        setSearching(false);
         returnToLobby();
       }
+
+      if (msg.type === "waiting") {
+        setSearching(true);
+      }
     };
+  }
+
+  async function play() {
+    setStatus("waiting");
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    });
+    localStream.current = stream;
+
+    const socket = new WebSocket(WS_URL);
+    ws.current = socket;
+
+    socket.onmessage = handleMessage(socket);
 
     socket.onclose = () => {
-      if (screen !== "lobby") {
-        returnToLobby();
-      }
+      returnToLobby();
     };
+  }
+
+  function nextMatch() {
+    cleanupPeer();
+    setSearching(true);
+    if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+      ws.current.send(JSON.stringify({ type: "next" }));
+    }
   }
 
   if (screen === "match") {
@@ -129,7 +155,10 @@ export default function App() {
       <Match
         localVideoRef={localVideo}
         remoteVideoRef={remoteVideo}
+        localStream={localStream.current}
         onLeave={returnToLobby}
+        onNext={nextMatch}
+        searching={searching}
       />
     );
   }
