@@ -35,7 +35,7 @@ export default function Lobby({ status, onPlay }) {
           transition={{ delay: 0.3, duration: 0.5 }}
         >
           <Text size="lg" c="dimmed" ta="center">
-            Match & play minigames with strangers
+            Shadow box with strangers
           </Text>
         </motion.div>
 

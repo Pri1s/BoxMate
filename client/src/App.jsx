@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Lobby from "./Lobby";
 import Match from "./Match";
+import { loadTracker } from "./game/tracker";
 
 const STUN_SERVERS = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const WS_URL = "ws://localhost:8000/ws";
@@ -9,12 +10,14 @@ export default function App() {
   const [screen, setScreen] = useState("lobby");
   const [status, setStatus] = useState("idle");
   const [searching, setSearching] = useState(false);
+  const [matchId, setMatchId] = useState(0);
 
   const localVideo = useRef(null);
   const remoteVideo = useRef(null);
   const ws = useRef(null);
   const pc = useRef(null);
   const localStream = useRef(null);
+  const onGameMessage = useRef(null);
 
   const cleanupPeer = useCallback(() => {
     pc.current?.close();
@@ -42,6 +45,12 @@ export default function App() {
   useEffect(() => {
     return cleanupAll;
   }, [cleanupAll]);
+
+  const send = useCallback((msg) => {
+    if (ws.current?.readyState === WebSocket.OPEN) {
+      ws.current.send(JSON.stringify(msg));
+    }
+  }, []);
 
   function createPeerConnection(socket) {
     const peerConnection = new RTCPeerConnection(STUN_SERVERS);
@@ -75,12 +84,7 @@ export default function App() {
         setScreen("match");
         setStatus("connected");
         setSearching(false);
-
-        requestAnimationFrame(() => {
-          if (localVideo.current) {
-            localVideo.current.srcObject = localStream.current;
-          }
-        });
+        setMatchId((id) => id + 1);
 
         const peerConnection = createPeerConnection(socket);
         pc.current = peerConnection;
@@ -120,11 +124,15 @@ export default function App() {
       if (msg.type === "waiting") {
         setSearching(true);
       }
+
+      onGameMessage.current?.(msg);
     };
   }
 
   async function play() {
     setStatus("waiting");
+    // Start early so it's ready by the time a match is found. The match screen reports errors.
+    loadTracker().catch(() => {});
 
     const stream = await navigator.mediaDevices.getUserMedia({
       video: true,
@@ -145,9 +153,7 @@ export default function App() {
   function nextMatch() {
     cleanupPeer();
     setSearching(true);
-    if (ws.current && ws.current.readyState === WebSocket.OPEN) {
-      ws.current.send(JSON.stringify({ type: "next" }));
-    }
+    send({ type: "next" });
   }
 
   if (screen === "match") {
@@ -159,6 +165,9 @@ export default function App() {
         onLeave={returnToLobby}
         onNext={nextMatch}
         searching={searching}
+        matchId={matchId}
+        send={send}
+        onGameMessageRef={onGameMessage}
       />
     );
   }
